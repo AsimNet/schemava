@@ -24,7 +24,7 @@
 
 - PHP 8.2+
 - Filament 5.x
-- Laravel 11 / 12
+- Laravel 11 / 12 / 13
 
 ## التثبيت
 
