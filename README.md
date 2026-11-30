@@ -25,7 +25,7 @@ JSON and previews/renders with the MIT-licensed open-source `survey-core` engine
 ## Requirements
 
 - PHP 8.2+ (matching Filament's own floor; the package uses no 8.3-only features)
-- Laravel 11 or 12
+- Laravel 11, 12 or 13
 - FilamentPHP 5
 
 ## Installation
