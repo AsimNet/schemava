@@ -156,9 +156,15 @@ store or route them however your domain needs. Quiz-style scoring is available v
 `SurveyScoreCalculator`.
 
 Before persisting, the public form and JSON API run submitted answers through the `SurveyAnswerValidator`
-contract, which rejects (422) unknown keys, missing unconditionally-required answers, out-of-list `choices`
-values, and oversized/deeply-nested payloads — see `answer_validation` in `config/schemava.php` for the size
-caps and **Extending Schemava** below to swap in your own validator.
+contract, which rejects (422) unknown keys, missing required answers, out-of-list `choices` values, and
+oversized/deeply-nested payloads — see `answer_validation` in `config/schemava.php` for the size caps and
+**Extending Schemava** below to swap in your own validator.
+
+Conditional logic is honoured for the rules the visual builder generates: a question that is required *when
+shown* is required server-side too, and a required question that is hidden or disabled (directly, or through
+its panel or page) is not. This is not a SurveyJS logic engine — hand-written "advanced" expressions, custom
+functions and anything else the evaluator cannot decide with certainty are never enforced, so those rules stay
+browser-only. Set `answer_validation.evaluate_conditions` to `false` to stop evaluating conditions altogether.
 
 > **Renderer lockstep:** set `renderer_version` to the exact `survey-core` version *every* client renders with
 > (web, mobile, …) so the builder always validates against the engine that ultimately renders the form.

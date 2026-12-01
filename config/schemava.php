@@ -148,6 +148,12 @@ return [
 
         // Max nesting depth of the `data` payload.
         'max_depth' => 10,
+
+        // Evaluate builder-generated `visibleIf` / `enableIf` conditions, so a
+        // question that is required when shown is also required server-side.
+        // Conditions the evaluator cannot decide are never enforced. Set to
+        // false to treat every condition as undecidable.
+        'evaluate_conditions' => true,
     ],
 
     /*
