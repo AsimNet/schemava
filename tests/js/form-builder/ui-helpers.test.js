@@ -19,6 +19,7 @@ import {
     NULLARY_OPERATORS,
     fieldReferenceOptions,
     calculatedValueOptions,
+    imageLinkUrl,
 } from '../../../resources/js/form-builder/ui-helpers.js';
 
 describe('variable labels', () => {
@@ -296,5 +297,21 @@ describe('expression-formula reference options (HSB-45)', () => {
             { key: 'avg', label: 'avg' },
         ]);
         expect(calculatedValueOptions(null)).toEqual([]);
+    });
+});
+
+describe('imageLinkUrl', () => {
+    it('reads a plain url', () => {
+        expect(imageLinkUrl('https://example.com/a.png')).toBe('https://example.com/a.png');
+    });
+
+    it('reads the Arabic url from a SurveyJS localized imageLink', () => {
+        expect(imageLinkUrl({ default: 'https://example.com/ar.png', en: 'https://example.com/en.png' })).toBe('https://example.com/ar.png');
+    });
+
+    it('returns null when there is no url', () => {
+        expect(imageLinkUrl(null)).toBeNull();
+        expect(imageLinkUrl({})).toBeNull();
+        expect(imageLinkUrl('')).toBeNull();
     });
 });

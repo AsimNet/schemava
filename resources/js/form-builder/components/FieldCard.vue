@@ -18,7 +18,7 @@ import {
 } from '../store.js';
 import { t, i18n } from '../i18n.js';
 import { fadeInUp, collapseOut, stop } from '../motion.js';
-import { renameChoiceLabel, makeChoice, makeTextItem, sanitizeStatementHtml, operatorLabel, normalizeLogicAction } from '../ui-helpers.js';
+import { renameChoiceLabel, makeChoice, makeTextItem, sanitizeStatementHtml, operatorLabel, normalizeLogicAction, imageLinkUrl } from '../ui-helpers.js';
 import { FIELD_TYPES, ADVANCED_TYPE } from '../model/fieldTypes.js';
 import { ratingPreviewItems } from '../ui-helpers.js';
 import AddQuestionMenu from './AddQuestionMenu.vue';
@@ -455,7 +455,7 @@ const statementHasContent = computed(() => statementHtml.value.trim() !== '');
 /* ----------------------------------------------------- image preview (fix 5) */
 
 const isImage = computed(() => props.field.type === 'image');
-const imageLink = computed(() => props.field.typeProps?.imageLink ?? null);
+const imageLink = computed(() => imageLinkUrl(props.field.typeProps?.imageLink));
 
 /* ------------------------------- container (panel / panel_dynamic) authoring */
 

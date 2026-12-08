@@ -7,6 +7,7 @@
  */
 
 import { OPERATORS, compileLogic } from './model/expressions.js';
+import { parseLStr } from './model/localized.js';
 
 /* ----------------------------------------------------- predefined variables */
 
@@ -187,6 +188,18 @@ export async function copyTextToClipboard(text) {
 
 /** Matches a `<script>...</script>` block (any attributes), case-insensitive. */
 const SCRIPT_BLOCK_RE = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
+
+/**
+ * Display URL of an image question's `imageLink`. SurveyJS stores it either as
+ * a plain string or as a localized object ({ default, en }); binding the object
+ * to `<img src>` makes the browser request the relative URL "[object Object]".
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export function imageLinkUrl(value) {
+    return parseLStr(value).ar.trim() || null;
+}
 
 /** Matches a dangling/standalone `<script ...>` or `</script>` open/close tag. */
 const SCRIPT_TAG_RE = /<\/?script\b[^>]*>/gi;
