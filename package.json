@@ -9,17 +9,17 @@
         "test:js": "vitest run"
     },
     "dependencies": {
-        "animejs": "^4.4.1",
-        "vue": "^3.5.38",
+        "animejs": "^4.5.0",
+        "vue": "^3.5.47",
         "vuedraggable": "^4.1.0"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.1.0",
-        "@vitejs/plugin-vue": "^6.0.7",
-        "@vue/test-utils": "^2.4.11",
+        "@tailwindcss/vite": "^4.3.5",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "@vue/test-utils": "^2.6.0",
         "jsdom": "^31.0.1",
         "tailwindcss": "^4.0.0",
-        "vite": "^8.4.0",
+        "vite": "^8.4.1",
         "vitest": "^5.1.2"
     }
 }
