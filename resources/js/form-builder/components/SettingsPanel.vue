@@ -23,6 +23,7 @@ import {
     ratingPreviewItems,
     fieldReferenceOptions,
     calculatedValueOptions,
+    imageLinkUrl,
 } from '../ui-helpers.js';
 import VariableMenu from './VariableMenu.vue';
 import ChoicesEditor from './ChoicesEditor.vue';
@@ -450,7 +451,7 @@ function removeImage() {
     imageError.value = false;
 }
 
-const imageLink = computed(() => typeProp('imageLink'));
+const imageLink = computed(() => imageLinkUrl(typeProp('imageLink')));
 
 /* ---------------------------------------------------------------- toggles */
 
