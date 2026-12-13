@@ -97,6 +97,33 @@ class SchemavaServiceProvider extends PackageServiceProvider
     protected function registerRouteModelBinding(): void
     {
         Route::bind('surveySchema', function ($value, $route) {
+            // Only bind when the matched route action actually type-hints a
+            // SurveySchema model (either the base class or a host subclass);
+            // routes accepting raw `string $surveySchema` (e.g. a host API
+            // controller resolving hashes itself) receive the raw parameter.
+            if (method_exists($route, 'signatureParameters')) {
+                $expectsModel = false;
+                foreach ($route->signatureParameters() as $parameter) {
+                    if ($parameter->getName() !== 'surveySchema') {
+                        continue;
+                    }
+
+                    $type = $parameter->getType();
+                    if ($type instanceof \ReflectionNamedType && ! $type->isBuiltin()) {
+                        $typeName = $type->getName();
+                        if ($typeName === SurveySchema::class || is_subclass_of($typeName, SurveySchema::class)) {
+                            $expectsModel = true;
+                        }
+                    }
+
+                    break;
+                }
+
+                if (! $expectsModel) {
+                    return $value;
+                }
+            }
+
             /** @var class-string<Model> $class */
             $class = config('schemava.models.schema', SurveySchema::class);
 

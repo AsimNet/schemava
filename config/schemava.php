@@ -89,6 +89,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Single-locale designer lock
+    |--------------------------------------------------------------------------
+    |
+    | When true, locks the designer UI, content editing, and preview to
+    | `designer_ui_locale` (ignoring any browser-stored language pick) and
+    | hides the bilingual language switchers. Useful for single-language
+    | Arabic-only platforms.
+    |
+    */
+
+    'lock_locale' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | AI assistant
     |--------------------------------------------------------------------------
     |
