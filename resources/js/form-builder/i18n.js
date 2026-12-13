@@ -21,6 +21,7 @@ const MESSAGES = {
         untitledForm: 'نموذج بدون عنوان',
         formTitlePlaceholder: 'عنوان النموذج',
         formDescriptionPlaceholder: 'وصف اختياري للنموذج',
+        descriptionReadOnlyHint: 'يُعدَّل وصف النموذج من صفحة التعديل',
         tabBuild: 'بناء',
         tabPreview: 'معاينة',
         save: 'حفظ',
@@ -405,6 +406,7 @@ const MESSAGES = {
         untitledForm: 'Untitled form',
         formTitlePlaceholder: 'Form title',
         formDescriptionPlaceholder: 'Optional form description',
+        descriptionReadOnlyHint: 'Edit the form description from its settings page',
         tabBuild: 'Build',
         tabPreview: 'Preview',
         save: 'Save',
@@ -796,6 +798,7 @@ function initialLocale() {
 
 export const i18n = reactive({
     locale: initialLocale(),
+    locked: false,
 });
 
 function applyDocumentDirection(locale) {
@@ -814,11 +817,31 @@ export function t(key) {
 }
 
 /**
+ * Lock the designer UI language to a single locale (ignoring any persisted
+ * browser preference and preventing runtime switching). Pass `null` to unlock
+ * (useful in tests).
+ */
+export function lockLocale(locale) {
+    if (locale === null) {
+        i18n.locked = false;
+
+        return;
+    }
+    const next = locale === 'en' ? 'en' : 'ar';
+    i18n.locked = true;
+    i18n.locale = next;
+    applyDocumentDirection(next);
+}
+
+/**
  * Switch the UI language. `persist` stores it as the author's explicit choice
  * (wins over the host's config default on later visits); a config-applied
  * default must NOT persist, or a later config change would never take effect.
  */
 export function setLocale(locale, { persist = true } = {}) {
+    if (i18n.locked) {
+        return;
+    }
     const next = locale === 'en' ? 'en' : 'ar';
     i18n.locale = next;
     if (persist && typeof window !== 'undefined') {

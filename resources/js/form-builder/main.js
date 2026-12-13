@@ -7,7 +7,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import { loadFromBoot } from './store.js';
-import { setLocale, bootstrapDirection } from './i18n.js';
+import { setLocale, lockLocale, bootstrapDirection } from './i18n.js';
 import './styles.css';
 
 function readBootPayload() {
@@ -29,7 +29,9 @@ loadFromBoot(boot);
 // Config-provided default UI language — only until the author explicitly picks
 // one from the designer's menu (that stored choice wins on later visits). Not
 // persisted, so changing the config default takes effect for everyone else.
-if (!window.localStorage?.getItem('formBuilderLocale') && (boot.uiLocale === 'ar' || boot.uiLocale === 'en')) {
+if (boot.lockLocale === true) {
+    lockLocale(boot.uiLocale === 'en' ? 'en' : 'ar');
+} else if (!window.localStorage?.getItem('formBuilderLocale') && (boot.uiLocale === 'ar' || boot.uiLocale === 'en')) {
     setLocale(boot.uiLocale, { persist: false });
 }
 bootstrapDirection();

@@ -21,7 +21,12 @@ const props = defineProps({
 // the same locale the public form renders with — so the preview opens showing
 // exactly what respondents on this platform will see. The toggle remains for
 // checking the other content slot. Falls back to Arabic (the storage default).
-const previewLocale = ref(store.boot?.locale === 'en' ? 'en' : 'ar');
+const isLocaleLocked = computed(() => store.boot?.lockLocale === true);
+const previewLocale = ref(
+    store.boot?.lockLocale === true
+        ? (store.boot?.uiLocale === 'en' ? 'en' : 'ar')
+        : (store.boot?.locale === 'en' ? 'en' : 'ar'),
+);
 const device = ref('mobile'); // 'mobile' | 'full'
 
 /**
@@ -103,7 +108,12 @@ async function rebuild() {
     const sampleData = previewSampleData(store.runtimeContextKeys ?? []);
 
     disposeModel();
-    model = createPreviewModel(json, { locale: previewLocale.value, sampleData });
+    const schema = store.boot?.schema ?? {};
+    model = createPreviewModel(json, {
+        locale: previewLocale.value,
+        sampleData,
+        descriptionHtml: typeof schema.descriptionHtml === 'string' ? schema.descriptionHtml : null,
+    });
     if (!model) {
         rendererMissing.value = true;
 
@@ -220,7 +230,7 @@ onBeforeUnmount(disposeModel);
 <template>
     <section class="fb-preview" :dir="isRtl ? 'rtl' : 'ltr'">
         <div class="fb-preview-toolbar">
-            <div class="fb-preview-seg" role="group" :aria-label="t('previewLocale')">
+            <div v-if="!isLocaleLocked" class="fb-preview-seg" role="group" :aria-label="t('previewLocale')">
                 <button
                     type="button"
                     class="fb-preview-seg-btn"

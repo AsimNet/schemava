@@ -156,7 +156,7 @@ export const STORAGE_DEFAULT_LOCALE = 'ar';
  * - disables network submission (preview is read-only: completion stays local)
  *
  * @param {object} json  serialized SurveyJS JSON
- * @param {{locale?: string, defaultLocale?: string, localeOverrides?: object, sampleData?: Record<string, unknown>}} [options]
+ * @param {{locale?: string, defaultLocale?: string, localeOverrides?: object, sampleData?: Record<string, unknown>, descriptionHtml?: string|null}} [options]
  *   `defaultLocale` is the schema's storage/default locale (the locale the
  *   `default` slot represents); defaults to {@see STORAGE_DEFAULT_LOCALE}.
  * @returns {any|null} a Survey.Model instance, or null when the global is absent
@@ -187,6 +187,15 @@ export function createPreviewModel(json, options = {}) {
     model.locale = typeof options.locale === 'string' && options.locale !== ''
         ? options.locale
         : defaultLocale;
+
+    const descriptionHtml = options.descriptionHtml;
+    if (typeof descriptionHtml === 'string' && descriptionHtml !== '' && typeof model.onTextMarkdown?.add === 'function') {
+        model.onTextMarkdown.add((sender, event) => {
+            if (event.element === sender && event.name === 'description') {
+                event.html = descriptionHtml;
+            }
+        });
+    }
 
     const sampleData = options.sampleData ?? {};
     for (const [key, value] of Object.entries(sampleData)) {

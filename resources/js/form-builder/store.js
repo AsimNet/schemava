@@ -393,7 +393,9 @@ export function loadFromBoot(bootPayload) {
     // i.e. app()->getLocale()): English-first apps (Schemava) open in 'en', the
     // Arabic-first back-end opens in 'ar'. This keeps the shared bundle correct
     // for both rather than hardcoding Arabic.
-    const primaryLocale = bootPayload?.locale === 'en' ? 'en' : 'ar';
+    const primaryLocale = bootPayload?.lockLocale === true
+        ? (bootPayload?.uiLocale === 'en' ? 'en' : 'ar')
+        : (bootPayload?.locale === 'en' ? 'en' : 'ar');
     const asPrimary = (text) => (primaryLocale === 'en' ? { ar: null, en: text } : { ar: text, en: null });
 
     // Title/description sourced from the DB columns take precedence on first load
@@ -1519,7 +1521,7 @@ export function setPageDescription(pageIndex, lstr) {
 }
 
 export function setContentLocale(locale) {
-    if (!store.state) {
+    if (!store.state || store.boot?.lockLocale === true) {
         return;
     }
     store.state.contentLocale = locale === 'en' ? 'en' : 'ar';

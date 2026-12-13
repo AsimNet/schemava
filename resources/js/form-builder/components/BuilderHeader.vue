@@ -20,12 +20,20 @@ const ICON_JSON = 'M14.25 9.75L16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.2
 const ICON_LOGIC_MAP = 'M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5A4.5 4.5 0 0021 12V3';
 const ICON_LANGUAGE = 'M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 01-3.827-5.802';
 
+const isLocaleLocked = computed(() => props.boot?.lockLocale === true || store.boot?.lockLocale === true);
+
 /** Secondary actions consolidated into the "⋯ More" dropdown (fix 3). */
-const moreItems = computed(() => [
-    { id: 'logic-map', label: t('logicMapOpen'), icon: ICON_LOGIC_MAP },
-    { id: 'json', label: t('jsonOpen'), icon: ICON_JSON },
-    { id: 'ui-locale', label: t('uiLanguageSwitch'), icon: ICON_LANGUAGE },
-]);
+const moreItems = computed(() => {
+    const items = [
+        { id: 'logic-map', label: t('logicMapOpen'), icon: ICON_LOGIC_MAP },
+        { id: 'json', label: t('jsonOpen'), icon: ICON_JSON },
+    ];
+    if (!isLocaleLocked.value) {
+        items.push({ id: 'ui-locale', label: t('uiLanguageSwitch'), icon: ICON_LANGUAGE });
+    }
+
+    return items;
+});
 
 function onMoreSelect(id) {
     if (id === 'json') {
@@ -143,6 +151,35 @@ const descriptionValue = computed({
         }
         store.dirty = true;
     },
+});
+
+/**
+ * Host-locked description (e.g. rich-editor HTML edited on a separate template
+ * page). Displayed read-only as plain text in the header. Null when editable.
+ */
+const readOnlyDescription = computed(() => {
+    const schema = store.boot?.schema ?? props.boot?.schema;
+    if (schema?.descriptionReadOnly !== true) {
+        return null;
+    }
+
+    const raw = typeof schema.descriptionHtml === 'string'
+        ? schema.descriptionHtml
+        : (typeof schema.description === 'string' ? schema.description : '');
+
+    if (typeof DOMParser !== 'undefined') {
+        return new DOMParser().parseFromString(raw, 'text/html').body.textContent?.trim() ?? '';
+    }
+
+    return raw.replace(/<[^>]*>/g, '').trim();
+});
+
+const readOnlyDescriptionHint = computed(() => {
+    const schema = store.boot?.schema ?? props.boot?.schema;
+
+    return typeof schema?.descriptionReadOnlyHint === 'string' && schema.descriptionReadOnlyHint !== ''
+        ? schema.descriptionReadOnlyHint
+        : t('descriptionReadOnlyHint');
 });
 
 /** Any field/title with Arabic text but a missing English translation. */
@@ -333,6 +370,17 @@ onBeforeUnmount(() => {
                     :aria-label="t('formTitlePlaceholder')"
                 />
                 <input
+                    v-if="readOnlyDescription !== null"
+                    :value="readOnlyDescription"
+                    type="text"
+                    class="fb-desc-input fb-focus"
+                    readonly
+                    :placeholder="readOnlyDescriptionHint"
+                    :title="readOnlyDescriptionHint"
+                    :aria-label="readOnlyDescriptionHint"
+                />
+                <input
+                    v-else
                     v-model="descriptionValue"
                     type="text"
                     class="fb-desc-input fb-focus"
@@ -398,7 +446,13 @@ onBeforeUnmount(() => {
                 </svg>
             </button>
 
-            <div class="fb-segment" :title="t('contentLanguage')" role="group" :aria-label="t('contentLanguage')">
+            <div
+                v-if="!isLocaleLocked"
+                class="fb-segment"
+                :title="t('contentLanguage')"
+                role="group"
+                :aria-label="t('contentLanguage')"
+            >
                 <button
                     type="button"
                     class="fb-segment-btn"

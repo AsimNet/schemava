@@ -42,7 +42,30 @@ class SurveyDesignerController
         $runtime = app(RuntimeContextProvider::class);
         $urls = app(SurveyUrlResolver::class);
 
-        $bootPayload = [
+        $bootPayload = $this->bootPayload($surveySchema, $locale, $runtime, $urls);
+
+        return view('schemava::survey-designer', [
+            'bootPayload' => $bootPayload,
+            'pageTitle' => __('schemava::surveyjs.designer.page_title').': '.$surveySchema->title,
+            'locale' => $locale,
+            'rendererVersion' => config('schemava.renderer_version'),
+        ]);
+    }
+
+    /**
+     * Assemble the boot payload passed to the Vue designer. Host subclasses
+     * may override this to attach domain metadata (e.g. read-only rich-HTML
+     * descriptions or pre-synced headers) without duplicating `show()`.
+     *
+     * @return array<string, mixed>
+     */
+    protected function bootPayload(
+        SurveySchema $surveySchema,
+        string $locale,
+        RuntimeContextProvider $runtime,
+        SurveyUrlResolver $urls,
+    ): array {
+        return [
             'surveyJson' => $surveySchema->survey_json ?: (object) [],
             'schema' => [
                 'id' => $surveySchema->id,
@@ -62,15 +85,9 @@ class SurveyDesignerController
             'variableMeta' => $runtime->variableMeta(),
             'locale' => $locale,
             'uiLocale' => $this->designerUiLocale($locale),
+            'lockLocale' => (bool) config('schemava.lock_locale', false),
             'aiEnabled' => config('schemava.ai.enabled', false) && app(AiAssistant::class)->isConfigured(),
         ];
-
-        return view('schemava::survey-designer', [
-            'bootPayload' => $bootPayload,
-            'pageTitle' => __('schemava::surveyjs.designer.page_title').': '.$surveySchema->title,
-            'locale' => $locale,
-            'rendererVersion' => config('schemava.renderer_version'),
-        ]);
     }
 
     /**
@@ -164,6 +181,23 @@ class SurveyDesignerController
 
         $surveyJson = $this->processSurveyJson($validated['survey_json']);
 
+        $surveySchema->update($this->attributesForSave($surveySchema, $surveyJson));
+
+        return response()->json([
+            'success' => true,
+            'message' => __('schemava::surveyjs.designer.saved'),
+        ]);
+    }
+
+    /**
+     * Build the attributes written to the schema model on save. Host
+     * subclasses may override this to control title/description syncing.
+     *
+     * @param  array<string, mixed>  $surveyJson
+     * @return array<string, mixed>
+     */
+    protected function attributesForSave(SurveySchema $surveySchema, array $surveyJson): array
+    {
         // Sync title/description into the scalar columns. The builder may emit a
         // localized object ({default, en}) for these at the top level (valid
         // SurveyJS, kept verbatim in survey_json); the scalar columns must only
@@ -180,12 +214,7 @@ class SurveyDesignerController
             $updateData['description'] = $description;
         }
 
-        $surveySchema->update($updateData);
-
-        return response()->json([
-            'success' => true,
-            'message' => __('schemava::surveyjs.designer.saved'),
-        ]);
+        return $updateData;
     }
 
     public function uploadImage(Request $request): JsonResponse
@@ -271,7 +300,7 @@ class SurveyDesignerController
      * description columns. Returns null for unusable input so the caller skips
      * the column rather than writing an array/empty string into it.
      */
-    private function localizedScalar(mixed $value): ?string
+    protected function localizedScalar(mixed $value): ?string
     {
         if (is_string($value)) {
             return trim($value) === '' ? null : $value;
@@ -306,7 +335,7 @@ class SurveyDesignerController
      * @param  array<string, mixed>  $surveyJson
      * @return array<string, mixed>
      */
-    private function processSurveyJson(array $surveyJson): array
+    protected function processSurveyJson(array $surveyJson): array
     {
         if (isset($surveyJson['pages']) && is_array($surveyJson['pages'])) {
             foreach ($surveyJson['pages'] as $pageIndex => $page) {
@@ -326,7 +355,7 @@ class SurveyDesignerController
      * @param  array<string, mixed>  $element
      * @return array<string, mixed>
      */
-    private function processElement(array $element): array
+    protected function processElement(array $element): array
     {
         if (in_array($element['type'] ?? '', ['signaturepad', 'file'], true)) {
             $element['storeDataAsText'] = false;
@@ -335,13 +364,26 @@ class SurveyDesignerController
 
         if (isset($element['elements']) && is_array($element['elements'])) {
             foreach ($element['elements'] as $index => $nestedElement) {
-                $element['elements'][$index] = $this->processElement($nestedElement);
+                if (is_array($nestedElement)) {
+                    $element['elements'][$index] = $this->processElement($nestedElement);
+                }
             }
         }
 
         if (isset($element['templateElements']) && is_array($element['templateElements'])) {
             foreach ($element['templateElements'] as $index => $nestedElement) {
-                $element['templateElements'][$index] = $this->processElement($nestedElement);
+                if (is_array($nestedElement)) {
+                    $element['templateElements'][$index] = $this->processElement($nestedElement);
+                }
+            }
+        }
+
+        if (isset($element['columns']) && is_array($element['columns'])) {
+            foreach ($element['columns'] as $index => $column) {
+                if (is_array($column) && in_array($column['cellType'] ?? '', ['signaturepad', 'file'], true)) {
+                    $element['columns'][$index]['storeDataAsText'] = false;
+                    $element['columns'][$index]['waitForUpload'] = true;
+                }
             }
         }
 
